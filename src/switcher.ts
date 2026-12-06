@@ -2,7 +2,7 @@
 import { FEATURED_VARIANTS, isNewVariant, PALETTE, VARIANTS } from './palette.js'
 import { resetRotationTimer } from './rotation.js'
 import { readVariant } from './dom.js'
-import { PLUGIN_ID, PLUGIN_VERSION, STORAGE_KEY } from './meta.js'
+import { PLUGIN_ID, PLUGIN_VERSION, REPO_URL, STORAGE_KEY } from './meta.js'
 import { refreshUpdateBadge, renderDshUpdate } from './version.js'
 export { SWITCHER_CSS } from './css/switcher.js'
 import { readStoredMode, setMode, onAppearanceChange, type AppearanceMode } from './appearance.js'
@@ -32,7 +32,7 @@ function changelogHTML(): string {
   return `<div class="dsh-bloom-log">
         <div class="dsh-bloom-log__head">
           <span class="dsh-bloom-log__title">${tr('本版更新')} · v${CHANGELOG.version}</span>
-          <a class="dsh-bloom-log__all" data-track="changelog" href="https://github.com/webkubor/dsh-bloom-theme/releases" target="_blank" rel="noopener">${tr('完整日志')} ›</a>
+          <a class="dsh-bloom-log__all" data-track="changelog" href="${REPO_URL}/releases" target="_blank" rel="noopener">${tr('完整日志')} ›</a>
         </div>
         ${list}
       </div>`
@@ -135,11 +135,10 @@ const ICON_SHARE = icon('<circle cx="10.5" cy="3.3" r="1.6"/><circle cx="3.5" cy
 const buildShareText = () => [
   tr('我在用 Bloom：诗意配色与玻璃质感，欢迎试试，也欢迎到仓库点个 Star。'),
   '',
-  tr('请帮我安装并启用 DeepSeek Harness 的 Bloom 主题（dsh-bloom-theme）。'),
-  tr('请先使用官方 plugin_manager 的 list_bundles 查询，再用 install_bundle 安装 dsh-bloom-theme，并按返回的 application / nextStep 完成和验证。'),
-  tr('如果使用自建 CLI profile，请先确认 profile 名称，再运行：'),
-  'dsh plugin --profile <profile> add dsh-bloom-theme',
-  tr('仓库：https://github.com/webkubor/dsh-bloom-theme'),
+  tr('请帮我安装并启用 DeepSeek Harness 的 Bloom 主题 fork。'),
+  tr`请先使用官方 plugin_manager 的 list_bundles 查询，再用 install_bundle 安装 ${REPO_URL}，并按返回的 application / nextStep 完成和验证。`,
+  tr('如果使用自建 CLI profile，请将 your-profile 换成实际名称，再运行：'),
+  `dsh plugin --profile your-profile add ${REPO_URL}`,
 ].join('\n')
 
 /** 复制分享文案；就地把按钮文字换成「已复制」给反馈（视线在按钮上，改别处等于没反馈）。 */
@@ -270,7 +269,7 @@ export function buildSwitcherHTML(currentVariant, inSettings = false) {
         <div class="dsh-bloom-dsh-hint" data-dsh-hint hidden></div>
         <div class="dsh-bloom-dsh-row">
           <button type="button" class="dsh-bloom-dsh-btn dsh-bloom-diagnose" title="${tr('复制排错诊断信息（在 GitHub 提交 Issue 时粘贴）')}">${ICON_DIAGNOSE}<span>${tr('复制诊断')}</span></button>
-          <a class="dsh-bloom-foot__link" data-track="vote" href="https://github.com/webkubor/dsh-bloom-theme/discussions/26" target="_blank" rel="noopener noreferrer">${tr('配色投票')}</a>
+          <a class="dsh-bloom-foot__link" data-track="vote" href="https://github.com/webkubor/dsh-bloom-theme/discussions/26" target="_blank" rel="noopener noreferrer">${tr('上游配色投票')}</a>
         </div>
         <label class="dsh-bloom-telemetry" title="${tr('只上报按钮点击的事件名和版本，不含对话内容')}">
           <input type="checkbox" class="dsh-bloom-telemetry__box" data-telemetry${telemetryEnabled() ? ' checked' : ''}>
@@ -288,8 +287,8 @@ export function buildSwitcherHTML(currentVariant, inSettings = false) {
         </svg>
       </button>
       <span class="dsh-bloom-foot__links">
-        <a class="dsh-bloom-foot__link dsh-bloom-feedback" data-track="feedback" href="https://github.com/webkubor/dsh-bloom-theme/issues/new" target="_blank" rel="noopener noreferrer" title="${tr('填写反馈，自动附上基础诊断')}">${ICON_CHAT}<span>${tr('反馈')}</span></a>
-        <a class="dsh-bloom-foot__link dsh-bloom-star" href="https://github.com/webkubor/dsh-bloom-theme" target="_blank" rel="noopener noreferrer" title="${tr('喜欢 Bloom？欢迎去 GitHub 点个 Star')}">${ICON_STAR}<span>${tr('点个星')}</span></a>
+        <a class="dsh-bloom-foot__link dsh-bloom-feedback" data-track="feedback" href="${REPO_URL}/issues/new" target="_blank" rel="noopener noreferrer" title="${tr('填写反馈，自动附上基础诊断')}">${ICON_CHAT}<span>${tr('反馈')}</span></a>
+        <a class="dsh-bloom-foot__link dsh-bloom-star" href="${REPO_URL}" target="_blank" rel="noopener noreferrer" title="${tr('喜欢 Bloom？欢迎去 GitHub 点个 Star')}">${ICON_STAR}<span>${tr('点个星')}</span></a>
         <span class="dsh-bloom-share-wrap">
           <button type="button" class="dsh-bloom-foot__link dsh-bloom-share" aria-expanded="false" aria-controls="${sharePanelId}">${ICON_SHARE}<span>${tr('分享')}</span></button>
           <span id="${sharePanelId}" class="dsh-bloom-share-panel" role="group" aria-label="${tr('分享 Bloom')}" hidden>

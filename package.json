@@ -54,12 +54,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/webkubor/dsh-bloom-theme.git"
+    "url": "git+https://github.com/InitializeQwQ/dsh-bloom-theme.git"
   },
   "bugs": {
-    "url": "https://github.com/webkubor/dsh-bloom-theme/issues"
+    "url": "https://github.com/InitializeQwQ/dsh-bloom-theme/issues"
   },
-  "homepage": "https://github.com/webkubor/dsh-bloom-theme#readme",
+  "homepage": "https://github.com/InitializeQwQ/dsh-bloom-theme#readme",
   "keywords": [
     "dsh",
     "dsh-plugin",

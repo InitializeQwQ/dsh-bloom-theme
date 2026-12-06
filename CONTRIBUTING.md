@@ -5,7 +5,7 @@
 ## 本地构建
 
 ```bash
-git clone git@github.com:webkubor/dsh-bloom-theme
+git clone https://github.com/InitializeQwQ/dsh-bloom-theme.git
 cd dsh-bloom-theme
 npm ci
 npm run typecheck
@@ -17,11 +17,11 @@ npm run dev          # 首次完整构建后监听浏览器源码，只更新本
 
 ## 在 DSH 中安装与验证
 
-使用正在运行的 DSH 的插件管理界面，或让该 DSH 会话调用官方 `plugin_manager`：先 `list_bundles` 核对已有包，再用 `install_bundle`，`target` 为构建完成的仓库绝对路径；正式版使用明确的 `dsh-bloom-theme@版本`。安装由宿主管理，禁止通过 shell 复制、rsync 或直接改写 profile 的依赖和 `node_modules`。
+使用正在运行的 DSH 的插件管理界面，或让该 DSH 会话调用官方 `plugin_manager`：先 `list_bundles` 核对已有包，再用 `install_bundle`，`target` 为构建完成的仓库绝对路径；安装 fork 时，`target` 使用 `https://github.com/InitializeQwQ/dsh-bloom-theme`。安装由宿主管理，禁止通过 shell 复制、rsync 或直接改写 profile 的依赖和 `node_modules`。
 
 安装返回值中的 `application` / `nextStep` 决定后续动作。替换已安装的包可能需要重启宿主才能加载新模块；按返回提示完成重启后重新核对。页面刷新、相同 Slot ID 或本地构建成功都不能证明更新已经应用。若 DSH 版本要求阻止安装，先使用兼容宿主，不绕过版本检查。
 
-使用运行时提供的 GUI URL，不写死端口。先确认实际加载版本与插件状态，再验证菜单、语言、配色切换与更新提示；截图和浏览器 console 共同作为证据。需要还原正式版时，也通过插件管理安装已发布的精确版本。
+使用运行时提供的 GUI URL，不写死端口。先确认实际加载版本与插件状态，再验证菜单、语言、配色切换与更新提示；截图和浏览器 console 共同作为证据。需要还原正式版时，也通过插件管理安装本 fork 的 GitHub 地址，可加 `#<commit>` 固定版本。
 
 ## 官方扩展点
 
@@ -51,10 +51,9 @@ npm run build
 npm run check
 npm run test:browser
 npm pack --dry-run
-npm run preflight    # 发布候选完成后联网核对远端真源
 ```
 
-`check` 覆盖打包契约、版本真源、选择器与范围边界、脚本测试和配色对比度；不等于运行时验证。`test:browser` 使用临时隔离的浏览器测试夹具验证交互，也不能代替真实宿主安装验收。`preflight` 会联网检查 npm、GitHub、版本、工作树及收录状态；记录失败项的实际原因，不把未提交的开发分支称为已发布。
+`check` 覆盖打包契约、版本真源、选择器与范围边界、脚本测试和配色对比度；不等于运行时验证。`test:browser` 使用临时隔离的浏览器测试夹具验证交互，也不能代替真实宿主安装验收。原项目的 `preflight` 包含 npm 和插件目录检查。
 
 CI 在 PR 和 main push 上执行 `npm ci`、现有产物语法检查、check、test:browser 和 dry-run 包内容检查；它不自动构建普通 PR 的产物，因此提交前必须完成 build。提交前确认包含 `lib/index.js`、`lib/client.js`、`cordis.patch.yml`、README 与 LICENSE，且没有无关改动。
 
@@ -87,7 +86,7 @@ README、Release 或公开讨论使用的截图，必须先在当前页面注入
 4. 发布媒体：`release-media.json` 描述 README 和 Release 使用的展示图与演示视频。新的次版本或主版本必须录制本版素材；补丁版本（如 0.27.1）可沿用同一次版本已发布的素材，Release 中按素材自身版本标注（如“Bloom 0.27.0 showcase”），不冒充新素材。
 5. Release Artifact Rebuild 工作流在 Release PR 上同步版本并重新构建产物；核对完整 diff 和当前 head SHA 的 CI 结果。
 6. main push、每日定时巡检及默认的手动触发只准备 Release PR。`auto_merge_release` 默认 `false`，因此不会自动启用合并。候选版到此仍未正式发布。
-7. 核对 npm `latest`、候选精确版本和 Git 标签。完成真实 DSH Web 安装验收、所发布 head SHA 的 CI 和独立代码评审，逐项处理所有评审发现，再运行 `npm run preflight`。发布负责人确认目标版本与验收证据后，才可在本仓库显式执行：
+7. 核对候选版本和 Git 标签。完成真实 DSH Web 安装验收、所发布 head SHA 的 CI 和独立代码评审，逐项处理所有评审发现。发布负责人确认目标版本与验收证据后，才可在本仓库显式执行：
 
    ```bash
    gh workflow run release-please.yml -f auto_merge_release=true \
@@ -95,7 +94,7 @@ README、Release 或公开讨论使用的截图，必须先在当前页面注入
    ```
 
    该命令允许工作流在 GitHub 判定 Release PR 为 `clean` 后，使用刚核验的 head SHA 合并并触发正式发布；准备候选版时不要执行。工作流不自动解决评审线程；状态不满足、head 变化或合并被拒绝时只记录警告，交给负责人检查。
-8. 合并 Release PR 后由 Release Please 创建 tag / GitHub Release，Publish 工作流通过 OIDC 发布 npm，并补充 release notes。分别核对 tag 指向、Publish 结果、npm 精确版本及 registry integrity，不能只看 GitHub Release 存在。
+8. 合并 Release PR 后由 Release Please 创建 tag 和 GitHub Release。核对 tag 指向和 release notes，并从本 fork 的 GitHub 地址验证安装。
 
 本仓使用 pre-1.0 版本策略：普通 `feat` 增 minor，`fix` 增 patch，破坏性变更的处理由 release-please 配置决定。最终版本以 Release PR 为准。需要特殊版本时使用 release-please 官方支持的配置或 Release-As 机制，重新审核提议；不要依赖未经验证的评论命令。
 

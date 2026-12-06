@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.webkubor.online/projects/dsh-bloom-theme/bloom-banner-v0.27.0.png" alt="Bloom for DSH" width="100%" />
+  <img src="assets/bloom-banner.png" alt="Bloom for DSH" width="100%" />
 </p>
 
 <h1 align="center">🌊 Bloom for DSH</h1>
@@ -7,25 +7,24 @@
 <p align="center"><strong>给 DeepSeek Harness 一套耐看的中国风玻璃主题。</strong><br/>15 套莫兰迪配色 · 三种玻璃质感 · 随主题变化的背景</p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/dsh-bloom-theme"><img src="https://img.shields.io/npm/v/dsh-bloom-theme?style=for-the-badge&color=A873C4&logo=npm" alt="npm" /></a>
-  <a href="https://www.npmjs.com/package/dsh-bloom-theme"><img src="https://img.shields.io/npm/dm/dsh-bloom-theme?style=for-the-badge&color=92a8b3" alt="每月下载量" /></a>
-  <a href="https://github.com/webkubor/dsh-bloom-theme"><img src="https://img.shields.io/github/stars/webkubor/dsh-bloom-theme?style=for-the-badge&color=e1af78" alt="GitHub Stars" /></a>
-  <img src="https://img.shields.io/github/license/webkubor/dsh-bloom-theme?style=for-the-badge&color=5fa8b2" alt="MIT License" />
-  <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin 社区收录" /></a>
-  <a href="https://dshhub.dev/plugins/dsh-bloom-theme"><img src="https://dshhub.dev/badge/dsh-bloom-theme.svg" alt="DSH Hub 社区收录" /></a>
+  <a href="https://github.com/InitializeQwQ/dsh-bloom-theme"><img src="https://img.shields.io/github/package-json/v/InitializeQwQ/dsh-bloom-theme?style=for-the-badge&color=A873C4&logo=github" alt="Version" /></a>
+  <a href="https://github.com/InitializeQwQ/dsh-bloom-theme"><img src="https://img.shields.io/github/stars/InitializeQwQ/dsh-bloom-theme?style=for-the-badge&color=e1af78" alt="GitHub Stars" /></a>
+  <img src="https://img.shields.io/github/license/InitializeQwQ/dsh-bloom-theme?style=for-the-badge&color=5fa8b2" alt="MIT License" />
   <img src="https://img.shields.io/badge/WCAG-AA-6a9955?style=for-the-badge" alt="主题主色与背景配色对达到 WCAG AA" />
   <img src="https://img.shields.io/badge/dependencies-0-92a8b3?style=for-the-badge" alt="零运行时依赖" />
 </p>
 
-<p align="center"><a href="README.en.md">English</a> · <a href="https://github.com/webkubor/dsh-bloom-theme">⭐ 喜欢就点个 Star</a></p>
+<p align="center"><a href="README.en.md">English</a> · <a href="https://github.com/InitializeQwQ/dsh-bloom-theme">⭐ 喜欢就点个 Star</a></p>
+
+本仓库由 InitializeQwQ 维护，fork 自 [webkubor/dsh-bloom-theme](https://github.com/webkubor/dsh-bloom-theme)。
 
 <!-- demo-video -->
 
 https://github.com/user-attachments/assets/1aa807f5-e65d-4e9f-aef4-d46b71a04a62
 
-[观看 Bloom 0.30.0 的 DSH Web 实机演示](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.30.0/bloom-demo-v0.30.0.mp4)
+[观看 Bloom 0.30.0 的 DSH Web 实机演示](https://raw.githubusercontent.com/InitializeQwQ/dsh-bloom-theme/main/assets/showcase/v0.30.0/bloom-demo-v0.30.0.mp4)
 
-![Bloom 0.30.0 的材质、背景和动效设置](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.30.0/bloom-preview-v0.30.0.png)
+![Bloom 0.30.0 的材质、背景和动效设置](https://raw.githubusercontent.com/InitializeQwQ/dsh-bloom-theme/main/assets/showcase/v0.30.0/bloom-preview-v0.30.0.png)
 
 ### 为什么选择 Bloom？
 
@@ -41,13 +40,25 @@ https://github.com/user-attachments/assets/1aa807f5-e65d-4e9f-aef4-d46b71a04a62
 
 | 浅色配色 | 深色配色 |
 | :-- | :-- |
-| ![浅色配色对比示意](https://img.webkubor.online/projects/dsh-bloom-theme/v0.23.0/palettes-light.png) | ![深色配色对比示意](https://img.webkubor.online/projects/dsh-bloom-theme/v0.23.0/palettes-dark.png) |
+| ![浅色配色对比示意](assets/previews/palettes-light.png) | ![深色配色对比示意](assets/previews/palettes-dark.png) |
 
 <sub>色板来自 v0.23 的真实色值，是配色示意而非界面截图；本版实际界面见上方演示。</sub>
 
 ### 安装
 
-在 DeepSeek Harness 的「插件」里搜索 **`dsh-bloom-theme`** 并安装。按提示重启后，打开 **设置 → Bloom** 切换配色，或在「质感」分组开关「输入框透明」。关闭后，输入框保留选定的材质纹理和反光，底部状态栏用实底遮住滚动的消息。开启浅色氛围时，底部渐变过渡到白色。Bloom 的明暗模式跟随 DSH 的外观设置。
+当前只能通过本 fork 的 GitHub 仓库地址安装。搜索包名 `dsh-bloom-theme` 无法安装这个 fork。
+
+打开 DeepSeek Harness 的 **「插件」**，将下面的地址粘贴到安装输入框，安装后按提示重启。
+
+`https://github.com/InitializeQwQ/dsh-bloom-theme`
+
+自建 CLI profile 可执行以下命令，将 `your-profile` 换成实际名称。
+
+```sh
+dsh plugin --profile your-profile add https://github.com/InitializeQwQ/dsh-bloom-theme
+```
+
+重启后，打开 **设置 → Bloom** 切换配色，或在「质感」分组开关「输入框透明」。关闭后，输入框保留选定的材质纹理和反光，底部状态栏用实底遮住滚动的消息。开启浅色氛围时，底部渐变过渡到白色。Bloom 的明暗模式跟随 DSH 的外观设置。
 
 本地迭代当前工作区时，一条命令即可构建并装入默认的 `desktop` profile：
 
@@ -57,8 +68,8 @@ npm run install:desktop
 
 如需指定 profile 或 dsh CLI 路径：`DSH_PROFILE=tui DSH_BIN=/path/to/dsh npm run install:desktop`。
 
-喜欢 Bloom？[点一颗 ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) 让更多人看到它，也欢迎分享你的配色。
+喜欢 Bloom？[点一颗 ⭐ Star](https://github.com/InitializeQwQ/dsh-bloom-theme) 让更多人看到它，也欢迎分享你的配色。
 
 <sub>演示录自 DSH Web 的发行前功能构建，录制时面板仍显示 v0.26.0；使用脱敏示例会话。截图和录屏功能依宿主支持；当前桌面端若无法打开选择器，请使用系统截图或录屏工具。</sub>
 
-[问题反馈](https://github.com/webkubor/dsh-bloom-theme/issues) · [排障指南](docs/troubleshooting.md) · [更新记录](CHANGELOG.md) · [MIT License](LICENSE) · 配色灵感：[typora-Bloom-theme](https://github.com/webkubor/typora-Bloom-theme)
+[问题反馈](https://github.com/InitializeQwQ/dsh-bloom-theme/issues) · [排障指南](docs/troubleshooting.md) · [更新记录](CHANGELOG.md) · [MIT License](LICENSE) · 配色灵感：[typora-Bloom-theme](https://github.com/webkubor/typora-Bloom-theme)

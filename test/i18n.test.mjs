@@ -78,6 +78,7 @@ async function setup(locale, active, mode = 'dark', variant = 'petal', hostBody 
     if (url.includes('/api/bloom/dsh-version')) {
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify(hostBody ?? { ok: false, reason: 'no host' }) })
     }
+    if (url === 'https://api.github.com/repos/InitializeQwQ/dsh-bloom-theme/commits/main') return route.fulfill({ json: { sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' } })
     const body = url.includes('@deepseek-ai') ? { 'dist-tags': {} } : { version: '99.0.0' }
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) })
   })
@@ -309,7 +310,7 @@ for (const mode of ['light', 'dark', 'system']) {
         await click(page, '#dsh-bloom-update-banner [data-act="copy"]')
         await page.waitForFunction(() => window.copied.startsWith('dsh plugin'))
         await click(page, '.dsh-bloom-trigger')
-        assert.match(await page.evaluate(() => window.copied), /add dsh-bloom-theme@99\.0\.0$/)
+        assert.ok((await page.evaluate(() => window.copied)).endsWith('add git+https://github.com/InitializeQwQ/dsh-bloom-theme.git#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'))
         assert.equal(await text(page, '#dsh-bloom-update-banner code'), await page.evaluate(() => window.copied))
       }
       // A real update request still runs and its exact command reaches the clipboard.

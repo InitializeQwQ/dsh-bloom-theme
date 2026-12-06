@@ -23,19 +23,13 @@
   和检查周期无关，等待不会让它变化。这说明新版本没有装到你正在用的那个 profile，
   或应用还没完全重启（Cmd+Q 后重开）。
 
-更新方式按你用的入口选：
+- **桌面端。** 在侧栏「插件」中使用下方的 fork 地址。如果当前 Bloom 来自 npm 或其他仓库，请在同一个 profile 中卸载旧版后再安装此 fork。
 
-- **桌面端 app**：在侧栏「插件」管理里更新，或点更新提示里的「立即更新」。桌面端的
-  profile 由应用托管，`dsh plugin --profile desktop` 会被 CLI 拒绝，不要用终端命令。
-- **Web 端或自建 CLI profile**：先查最新版本号，再显式安装该版本：
+- **Web 端或自建 CLI profile。** 使用同一个 fork 地址，将 `your-profile` 换成实际名称。
 
   ```sh
-  npm view dsh-bloom-theme version
-  dsh plugin --profile <your-profile> add dsh-bloom-theme@<上面查到的版本号>
+  dsh plugin --profile your-profile add https://github.com/InitializeQwQ/dsh-bloom-theme
   ```
-
-  写明版本号比 `@latest` 更可靠：某些 profile 的锁文件已解析到旧版本时，`@latest`
-  可能不会真的升级。`dsh plugin` 会把其余参数转交给 pnpm 在 profile 目录里执行。
 
 ### 先确认你看的是哪个 profile
 
@@ -64,7 +58,7 @@ Bloom 要求的宿主最低版本写在 `package.json` 的 `engines.dsh` 中，�
 3. 仍有异常但影响使用时，可以先停用 Bloom：桌面端在侧栏「插件」管理中关闭；
    Web 端或自建 CLI profile 可执行 `dsh plugin --profile <your-profile> remove dsh-bloom-theme`。
    界面会回到宿主默认外观，之后可以重新安装。
-4. 到 [Issues](https://github.com/webkubor/dsh-bloom-theme/issues) 反馈，附上 Bloom 版本、宿主版本、
+4. 到 [Issues](https://github.com/InitializeQwQ/dsh-bloom-theme/issues) 反馈，附上 Bloom 版本、宿主版本、
    异常区域的截图以及「诊断」导出的信息块。
 
 ## 某个插件的按钮文字看不清
@@ -77,7 +71,7 @@ Bloom 要求的宿主最低版本写在 `package.json` 的 `engines.dsh` 中，�
 
 1. 先把主题更新到最新版本（该问题在 0.9.1 已修复）。
 2. 更新后按上一节的做法完全退出并重开应用。
-3. 若仍有问题，请在 [issues](https://github.com/webkubor/dsh-bloom-theme/issues) 反馈，
+3. 若仍有问题，请在 [issues](https://github.com/InitializeQwQ/dsh-bloom-theme/issues) 反馈，
    并附上：Bloom 版本、宿主版本、哪个插件的哪个界面、亮色还是暗色。
 
 反馈时请用面板里的「诊断」按钮导出信息，它会生成可直接粘贴的 Markdown 折叠块，
@@ -85,10 +79,7 @@ Bloom 要求的宿主最低版本写在 `package.json` 的 `engines.dsh` 中，�
 
 ## 插件装不上
 
-- **确认包名。** npm 上的包名是 `dsh-bloom-theme`，没有作用域前缀。
-  早期版本曾用过 `@kubor/dsh-bloom-theme`，该名字在 npm 上**已不存在**，按它安装会报
-  404。部分第三方目录的旧快照仍在推荐这个旧名，看到带 `@kubor/` 的安装命令请直接换成
-  `dsh-bloom-theme`。
+- **使用 fork 地址。** 在安装框粘贴 <https://github.com/InitializeQwQ/dsh-bloom-theme>。搜索包名 `dsh-bloom-theme` 无法安装这个 fork。
 - **确认 profile 装对了。** 桌面端、Web 端与自建 profile 各自独立；装在 A profile
   不会影响 B profile。查看方式见上文「先确认你看的是哪个 profile」。
 

@@ -28,7 +28,7 @@
 
 
 /** package.json 的 immediately 保证 loader 激活；所有页面副作用由 apply 的 effect 持有。 */
-import { PLUGIN_ID, PLUGIN_VERSION } from './meta.js'
+import { PLUGIN_ID, PLUGIN_VERSION, REPO_URL, REPO_API_URL } from './meta.js'
 import { buildBloomCSS } from './tokens.js'
 import { COMPONENT_CSS } from './css/component.js'
 import { GLASS_CSS } from './css/glass.js'
@@ -46,7 +46,7 @@ import { applyComposerTransparency, initGlassMode } from './glass.js'
 import { createBloomDecorations, type HostReact } from './ui.js'
 import { registerBloomSettings } from './settings.js'
 import { initTypingGlow } from './typing.js'
-import { checkUpdate, setVersionUpdatesActive } from './version.js'
+import { checkUpdate, fetchForkVersion, cmpVersion, setVersionUpdatesActive } from './version.js'
 import { teardownBloom } from './teardown.js'
 import { collectDiagnostics, copyDiagnostics } from './diagnostics.js'
 import { bindBloomInspect } from './inspect.js'
@@ -122,23 +122,6 @@ function installSkin(): () => void {
   }
 }
 
-/**
- * 宿主「插件管理」服务句柄 —— 让更新横幅能在**应用内直接更新**，不用终端。
- *
- * 为什么要有（2026-10-31 owner「能不能做到自动更新」）：
- *   横幅原来只有「复制更新命令」。但桌面端 profile 由 Electron 应用独占托管，
- *   `dsh plugin --profile desktop` 会被 CLI 直接拒绝（bin.js:36），
- *   也就是说**桌面端用户复制到的命令必然报错** —— 主按钮是死的。
- *   DSH 把插件管理能力作为普通服务暴露（remote.pluginManager），
- *   installBundle 不允许覆盖已有主题（HMR 下返回 already-installed）。新版宿主
- *   提供 updateBundle(name, version) 来负责卸载、安装和失败恢复；旧宿主没有此
- *   API 时只引导插件管理。结果先解 RemoteResult，再读 PluginUpdateResult.result；
- *   绝不能把 Promise 正常完成或已恢复旧版显示成更新成功。
- *
- * ⚠️ 契约：cordis 的 ctx 是 Proxy，读没在 inject 里声明的服务会直接抛
- *   （2026-10-30 事故）。所以这里一律走 `ctx.inject([...], cb)` 可选注入，
- *   旧版桌面端指向插件管理，非桌面宿主继续提供复制命令。
- */
 /** A failure whose text is one of our own dictionary keys; host diagnostics stay verbatim. */
 class UpdateFailure extends Error {
   constructor(readonly key: string, readonly localizable: boolean) { super(key) }
@@ -150,8 +133,10 @@ type UpdateOutcome = {
 type PluginUpdateResult = { to: string; step: 'check' | 'remove' | 'install'; result: UpdateOutcome; restore?: UpdateOutcome }
 type RemoteUpdateResult = { ok: true; value: PluginUpdateResult } | { ok: false; error: { message: string } }
 let pluginManager: {
-  updateBundle?: (name: string, version: string) => Promise<RemoteUpdateResult>
+  listBundles?: () => Promise<{ ok: true; value: { name: string; update?: string; source?: string }[] } | { ok: false }>
+  updateBundle?: (name: string, version: string, options: { spec: string }) => Promise<RemoteUpdateResult>
 } | null = null
+let canUpdateFromFork = false
 let layout: { selectPanel(id: string): void } | null = null
 let refreshUpdateCapability: (() => void) | undefined
 
@@ -161,36 +146,35 @@ function bindPluginManager(ctx: any) {
   //   只写后者时 `scope.remote` 会抛 without inject（宿主自己的插件面板也是两个都列）。
   ctx.inject(['remote', 'remote.pluginManager'], (scope: any) => {
     const service = scope?.remote?.pluginManager
-    if (service && typeof service.updateBundle === 'function') {
-      scope.effect(() => {
-        pluginManager = service
-        refreshUpdateCapability?.()
-        return () => {
-          if (pluginManager === service) {
-            pluginManager = null
-            refreshUpdateCapability?.()
-          }
+    if (typeof service?.updateBundle !== 'function' || typeof service?.listBundles !== 'function') return
+    scope.effect(() => {
+      let active = true
+      pluginManager = service
+      canUpdateFromFork = false
+      void (async () => {
+        try {
+          const bundles = await service.listBundles()
+          if (!active || pluginManager !== service || !bundles?.ok) return
+          const bloom = bundles.value.find(bundle => bundle.name === PLUGIN_ID)
+          const [repository, ref] = bloom?.source?.split('#') ?? []
+          const source = repository?.replace(/^git\+/i, '').replace(/^github:/i, 'https://github.com/').replace(/\.git$/i, '')
+          canUpdateFromFork = bloom?.update === 'git' && source === REPO_URL && /^[0-9a-f]{40}$/i.test(ref ?? '')
+          refreshUpdateCapability?.()
+        } catch { /* 旧版或不支持 Git 更新的宿主保留手动安装入口。 */ }
+      })()
+      return () => {
+        active = false
+        if (pluginManager === service) {
+          pluginManager = null
+          canUpdateFromFork = false
+          refreshUpdateCapability?.()
         }
-      })
-    }
+      }
+    })
   })
 }
 
-/** ── 更新检测：npm 有新版本时提醒老用户 ─────────────────────────────────────
- *
- * 背景：主题插件装在 DSH profile 的 node_modules 里，用户不会主动升级；
- * 发了新版（新变体/修 bug）老用户无感知。这里做被动提醒。
- *
- * 机制（全部浏览器端，零 node 侧依赖）：
- *   1. 「当前版本」来自 PLUGIN_VERSION 常量（scripts/sync-version.mjs 随发版自动同步）
- *   2. 「最新版本」查 https://registry.npmjs.org/dsh-bloom-theme/latest
- *      取响应里的 version 字段。⚠️ 必须用这个端点：npm registry 只有完整
- *      manifest 端点带 CORS 头（access-control-allow-origin: *），精简的
- *      /-/package/<id>/dist-tags 端点不带，浏览器会拦 —— 实测过别改回去。
- *   3. 24h 节流：结果缓存在 localStorage，一天最多查一次（远端浏览器无持久化时降级为每次查）
- *   4. 用户关掉的版本不再弹（新版本号出现后重新弹一次）
- *   5. 一切失败静默：断网/CORS 被拦/registry 抽风都不影响主题本身
- */
+/** 检查 fork 主分支上的版本，检查失败时不影响主题加载。 */
 function installUpdateCheck(host: HTMLElement) {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return
   let disposed = false
@@ -205,50 +189,13 @@ function installUpdateCheck(host: HTMLElement) {
     return timer
   }
 
-  const REGISTRY = 'https://registry.npmjs.org/' + PLUGIN_ID + '/latest'
   const CHECK_TTL_MS = 24 * 60 * 60 * 1000
-  const LS_LAST = 'dsh-bloom-update-check'      // { at, latest } 上次检查
+  const LS_LAST = 'dsh-bloom-fork-update-check'      // { at, latest } 上次检查
   const LS_DISMISSED = 'dsh-bloom-update-dismissed' // 已关闭的版本号
-  /**
-   * 升级命令 —— **必须带具体版本号，不能用 @latest**。
-   *
-   * 这条命令是给用户复制去执行的，装不上新版比不提示更糟。逐个实测过
-   * （都在真实 profile 上跑，版本刚发布几分钟）：
-   *
-   *   up  <pkg>@latest      「Already up to date」，原地不动          ✗
-   *   up -L <pkg>           同样原地不动                              ✗
-   *   add <pkg>@latest      时好时坏 —— 取决于 lockfile 当时的状态    ✗
-   *   add <pkg>@0.8.7       每次都真的装上（downloaded 1, added 1）   ✓
-   *
-   * 排查时排除了三个方向：不是 registry 传播延迟（直连 / npm view / pnpm view
-   * 三处 dist-tags 都已是新版）、不是 packument 缓存（缓存目录压根不存在，
-   * 删了也没变化）、也不是 minimumReleaseAge（显式版本号能装上同一个版本）。
-   * 真正的原因是 pnpm 优先复用 lockfile 里已有的解析结果：
-   * lock 里记着 `specifier: ^0.8.6 / version: 0.8.6`，`@latest` 就被判定为
-   * 「已满足」而跳过。
-   *
-   * 带上具体版本号一次绕开全部：不依赖 pnpm 怎么解析 latest、不受 lock 影响，
-   * 而且对用户更明确 —— 命令里写的版本号和横幅标题里那个是同一个。
-   */
-  // ⚠️ 2026-10-12 改：profile 名原来写死 `web`。该 profile 已于 2026-10-02 退役，
-   // 当前宿主是桌面端 app（profile `desktop`，app 独占托管、CLI 会被拒）—— 这条命令
-   // 复制出去执行必然报错。这里给占位符：具体 profile 名由用户按自己实际的填，
-   // 桌面端用户则改走 app 的插件管理（下方 release 说明里已指向 Release 页）。
-  const updateCmd = (v) => tr('dsh plugin --profile <你的profile名> add ') + PLUGIN_ID + '@' + v
-  const RELEASES_URL = 'https://github.com/webkubor/dsh-bloom-theme/releases'
-
-  /** a > b ？（major.minor.patch 数值比；release > prerelease；预发布串比字符串，够用） */
-  function isNewer(a, b) {
-    const [va, pa] = a.split('-'), [vb, pb] = b.split('-')
-    const na = va.split('.').map(Number), nb = vb.split('.').map(Number)
-    for (let i = 0; i < 3; i++) {
-      if ((na[i] || 0) !== (nb[i] || 0)) return (na[i] || 0) > (nb[i] || 0)
-    }
-    if (!pa && pb) return true
-    if (pa && !pb) return false
-    if (pa && pb) return pa > pb
-    return false
-  }
+  let latestCommit: string | null = null
+  const updateSpec = () => `git+${REPO_URL}.git#${latestCommit}`
+  const updateCmd = () => `dsh plugin --profile your-profile add ${updateSpec()}`
+  const changelogUrl = () => `${REPO_URL}/blob/${latestCommit}/CHANGELOG.md`
 
   const ls = {
     get(k) { try { return window.localStorage.getItem(k) } catch { return null } },
@@ -277,8 +224,7 @@ function installUpdateCheck(host: HTMLElement) {
     if (dismissed === latest) return
 
     const isDesktop = isDesktopHost()
-    // Only the replacement API can update an installed bundle; legacy installBundle cannot.
-    const canUpdate = !!pluginManager?.updateBundle
+    const canUpdate = canUpdateFromFork && !!pluginManager?.updateBundle
     const canOpenPlugins = typeof layout?.selectPanel === 'function'
 
     if (bannerVersion !== latest) outcome = { kind: 'available' }
@@ -341,7 +287,7 @@ function installUpdateCheck(host: HTMLElement) {
       ${canUpdate
         ? `<div class="bloom-upd-hint" style="font-size:11px;line-height:1.4;margin:6px 0 2px;color:var(--dsw-alias-label-secondary,#666);padding:4px 8px;border-radius:6px;background:var(--bloom-code-bg,rgba(146,168,179,0.13))">${tr('在应用内点「立即更新」即可，无需终端命令')}</div>`
         : isDesktop
-          ? `<div class="bloom-upd-hint" style="font-size:11px;line-height:1.4;margin:6px 0 2px;color:var(--dsw-alias-label-secondary,#666);padding:4px 8px;border-radius:6px;background:var(--bloom-code-bg,rgba(146,168,179,0.13))">${tr('当前宿主不支持一键更新，请在侧栏「插件」管理中查看')}</div>`
+          ? `<div class="bloom-upd-hint" style="font-size:11px;line-height:1.4;margin:6px 0 2px;color:var(--dsw-alias-label-secondary,#666);padding:4px 8px;border-radius:6px;background:var(--bloom-code-bg,rgba(146,168,179,0.13))">${tr('请在侧栏「插件」中通过本 fork 的 GitHub 地址安装更新')}</div>`
           : ''}
       <code${canUpdate || isDesktop ? ' hidden' : ''}></code>
       <div class="bloom-upd-actions">
@@ -354,7 +300,7 @@ function installUpdateCheck(host: HTMLElement) {
             : `<button data-primary data-act="copy">${tr('复制更新命令')}</button>
                <button data-act="open">${tr('更新日志')}</button>`}
       </div>`
-    el.querySelector('code').textContent = updateCmd(latest)
+    el.querySelector('code').textContent = updateCmd()
     el.querySelector<HTMLElement>('.bloom-upd-x').addEventListener('click', () => {
       ls.set(LS_DISMISSED, latest)
       el.remove()
@@ -364,7 +310,7 @@ function installUpdateCheck(host: HTMLElement) {
     })
     el.querySelector<HTMLElement>('[data-act="copy"]')?.addEventListener('click', (e) => {
       const btn = e.currentTarget as HTMLElement
-      navigator.clipboard?.writeText(updateCmd(latest)).then(() => {
+      navigator.clipboard?.writeText(updateCmd()).then(() => {
         if (disposed) return
         btn.textContent = tr('✓ 已复制')
         later(() => (btn.textContent = tr('复制更新命令')), 1600)
@@ -372,13 +318,12 @@ function installUpdateCheck(host: HTMLElement) {
     })
     el.querySelector<HTMLElement>('[data-act="install"]')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget as HTMLButtonElement
-      if (btn.disabled) return
-      if (outcome.kind === 'installing') return
+      if (btn.disabled || !canUpdateFromFork || outcome.kind === 'installing') return
       outcome = { kind: 'installing' }
       btn.disabled = true
       btn.textContent = tr('更新中…')
       try {
-        const response = await pluginManager?.updateBundle?.(PLUGIN_ID, latest)
+        const response = await pluginManager?.updateBundle?.(PLUGIN_ID, latest, { spec: updateSpec() })
         if (disposed) return
         // Remote calls wrap PluginUpdateResult in { ok, value }; the manager reports
         // its own ChangeResult inside `result`, and a settled Promise alone proves nothing.
@@ -406,7 +351,7 @@ function installUpdateCheck(host: HTMLElement) {
       }
     })
     el.querySelector<HTMLElement>('[data-act="open"]').addEventListener('click', () => {
-      window.open(RELEASES_URL + '/tag/v' + latest, '_blank', 'noopener')
+      window.open(changelogUrl(), '_blank', 'noopener')
     })
     host.appendChild(el)
     if (outcome.kind === 'installing') {
@@ -449,14 +394,14 @@ function installUpdateCheck(host: HTMLElement) {
     })
     actions.querySelector<HTMLElement>('[data-act="copy"]')?.addEventListener('click', (e) => {
       const btn = e.currentTarget as HTMLElement
-      navigator.clipboard?.writeText(updateCmd(version)).then(() => {
+      navigator.clipboard?.writeText(updateCmd()).then(() => {
         if (disposed) return
         btn.textContent = tr('✓ 已复制')
         later(() => (btn.textContent = tr('复制更新命令')), 1600)
       }).catch(() => {})
     })
     actions.querySelector<HTMLElement>('[data-act="open"]')?.addEventListener('click', () => {
-      window.open(RELEASES_URL + '/tag/v' + version, '_blank', 'noopener')
+      window.open(changelogUrl(), '_blank', 'noopener')
     })
   }
 
@@ -470,14 +415,16 @@ function installUpdateCheck(host: HTMLElement) {
     if (disposed) return
     const timer = later(() => controller.abort(), 5000)
 
-    fetch(REGISTRY, { cache: 'no-store', signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then((manifest) => {
-        if (disposed) return
-        const latest = manifest && manifest.version
-        if (typeof latest !== 'string') return
+    fetch(`${REPO_API_URL}/commits/main`, { cache: 'no-store', signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) return
+        const { sha } = await response.json()
+        if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha)) return
+        const latest = await fetchForkVersion(sha, controller.signal)
+        if (!latest || disposed) return
         ls.set(LS_LAST, JSON.stringify({ at: Date.now(), latest }))
-        if (isNewer(latest, PLUGIN_VERSION)) showBanner(latest)
+        latestCommit = sha
+        if (cmpVersion(latest, PLUGIN_VERSION) > 0) showBanner(latest)
       })
       .catch(() => {}) // 断网 / 超时 / 被拦 —— 静默，绝不影响主题
       .finally(() => { clearTimeout(timer); timers.delete(timer) })

@@ -1,13 +1,12 @@
 /**
- * 版本检查：Bloom 自己的 npm 最新版 + DSH 宿主的 rev/最新版。
+ * 版本检查：Bloom fork 的最新版本 + DSH 宿主的 rev/最新版。
  *
  * 两条都只读、都带缓存、都静默失败 —— 一个主题插件不该因为网络问题影响 DSH 启动。
  * DSH 侧结果缓存在 sessionStorage 6 小时（DSH_CACHE_TTL_MS）。
  */
-import { PLUGIN_ID, PLUGIN_VERSION } from './meta.js'
+import { PLUGIN_ID, PLUGIN_VERSION, REPO_RAW_URL } from './meta.js'
 import { tr } from './lang.js'
 
-/** npm 上最新版本（异步拉取，null=未知/失败） */
 /**
  * 把一段文本写进 DSH 的主输入框并聚焦，返回是否成功。
  *
@@ -70,7 +69,7 @@ async function fillMainComposer(text: string): Promise<boolean> {
   return false
 }
 
-export let latestVersion = null
+export let latestVersion: string | null = null
 
 /**
  * 主视觉（v0.5.0）：玻璃 + 莫兰迪配色 —— 不再有壁纸/氛围层。
@@ -79,14 +78,20 @@ export let latestVersion = null
  */
 
 /* ═══ 版本 / 更新检测 ═══════════════════════════════════════════ */
-/** 从 npm registry 拉最新版，仅作版本对比（离线/网络失败静默，只显示当前版）。 */
+/** 从 fork 的 GitHub 仓库读取版本。 */
+export async function fetchForkVersion(ref: string, signal?: AbortSignal): Promise<string | null> {
+  const response = await fetch(`${REPO_RAW_URL}/${ref}/package.json`, { cache: 'no-store', signal })
+  if (!response.ok) return null
+  const { version } = await response.json()
+  return typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/.test(version) ? version : null
+}
+
+/** 从 fork 读取最新版，仅作版本对比（离线时显示当前版）。 */
 export async function checkUpdate(signal?: AbortSignal) {
   try {
-    const r = await fetch('https://registry.npmjs.org/dsh-bloom-theme/latest', { cache: 'no-store', signal })
-    if (!r.ok || signal?.aborted) return
-    const d = await r.json()
+    const version = await fetchForkVersion('main', signal)
     if (signal?.aborted) return
-    latestVersion = (d && d.version) || null
+    latestVersion = version
   } catch { /* 忽略：显示当前版即可 */ }
   if (!signal?.aborted) refreshUpdateBadge()
 }

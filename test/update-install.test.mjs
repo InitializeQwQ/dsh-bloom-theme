@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url'
 
 // RemoteResult wraps ChangeResult; resolving the RPC is not installation success.
 const LATEST = '99.0.0'
+const COMMIT = 'a'.repeat(40)
+const REPO_URL = 'https://github.com/InitializeQwQ/dsh-bloom-theme'
+const UPDATE_SPEC = 'git+' + REPO_URL + '.git#' + COMMIT
 const { outputFiles } = await build({
   stdin: {
     contents: `import './test/slot-fixture.mjs'; import './src/client.ts';
@@ -70,12 +73,13 @@ async function setup(t, mode = 'ok', { desktop = true, late = false, layout = tr
   await page.route('**/*', route => {
     const url = route.request().url()
     if (url === 'https://bloom.test/') return route.fulfill({ contentType: 'text/html', body: '<html><body><header></header></body></html>' })
-    if (url.includes('registry.npmjs.org')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: LATEST }) })
+    if (url === 'https://api.github.com/repos/InitializeQwQ/dsh-bloom-theme/commits/main') return route.fulfill({ json: { sha: COMMIT } })
+    if (url === 'https://raw.githubusercontent.com/InitializeQwQ/dsh-bloom-theme/' + COMMIT + '/package.json') return route.fulfill({ json: { version: LATEST } })
     return route.fulfill({ status: 404, body: '' })
   })
   await page.goto('https://bloom.test/')
   await page.clock.install()
-  await page.evaluate(({mode, desktop, latest, layout}) => {
+  await page.evaluate(({mode, desktop, latest, layout, fork }) => {
     window.layoutCalls=[];window.layoutService=layout?{selectPanel:id=>window.layoutCalls.push(id)}:undefined;
     if (desktop) window.dshDesktopBoot = {}
     window.copied = ''
@@ -88,13 +92,16 @@ async function setup(t, mode = 'ok', { desktop = true, late = false, layout = tr
       setLocale(next){this.active=next;for(const fn of listeners) fn()}
     }
     window.mode=mode;window.installCalls=[]
-    window.pm={updateBundle:async (name, version)=>{
-      window.installCalls.push({name,version})
+    window.pm={listBundles:async () => ({ok:true,value:[{
+      name:'dsh-bloom-theme', update:mode==='registry'?'registry':'git',
+      source:mode==='registry'?'0.30.0':'git+'+fork+'.git#'+'b'.repeat(40),
+    }]}), updateBundle:async (name, version, {spec})=>{
+      window.installCalls.push({name,version,spec})
       if(window.mode==='throw') throw new Error('RPC disconnected')
       if(window.mode==='pending') return new Promise(resolve=>{window.resolveInstall=resolve})
       if(window.mode==='transport') return {ok:false,error:{message:'RPC disconnected'}}
       if(window.mode==='invalid') return {ok:true,value:{from:'0.0.1',to:version,step:'install',result:{changed:true}}}
-      const result={changed:true,application:'applied',stage:'install',target:name+'@'+version,bundle:'dsh-bloom-theme',version:latest}
+      const result={changed:true,application:'applied',stage:'install',target:spec,bundle:'dsh-bloom-theme',version:latest}
       if(window.mode==='restart') Object.assign(result,{application:'restart-required',restartReason:'no-hmr'})
       if(window.mode==='failed') Object.assign(result,{changed:false,application:'failed',error:{code:'operation-error',diagnostic:'network unavailable'},packageResult:{kind:'network',exitCode:1}})
       if(window.mode==='already-installed') Object.assign(result,{changed:false,application:'failed',error:{code:'already-installed'}})
@@ -102,7 +109,7 @@ async function setup(t, mode = 'ok', { desktop = true, late = false, layout = tr
       return {ok:true,value:{from:'0.0.1',to:version,step:'install',result}}
     }}
     if(mode==='legacy') { delete window.pm.updateBundle; window.pm.installBundle=async()=>{throw new Error('must not call installBundle for an installed theme')} }
-  }, { mode, desktop, latest: LATEST, layout })
+  }, { mode, desktop, latest: LATEST, layout, fork: REPO_URL })
   await page.addScriptTag({ content: outputFiles[0].text })
   await page.evaluate(({mode,late})=>window.applyFixture(mode==='none'||late?undefined:window.pm,window.locale),{mode,late})
   await page.clock.fastForward(4100)
@@ -120,7 +127,7 @@ test('desktop update invokes exact version once and unwraps a successful host re
   assert.equal(await banner(page).locator('code').isVisible(), false)
   await banner(page).locator('[data-act="install"]').click()
   await waitBody(page, `已更新到 v${LATEST}`)
-  assert.deepEqual(await page.evaluate(()=>window.installCalls), [{name:'dsh-bloom-theme',version:LATEST}])
+  assert.deepEqual(await page.evaluate(()=>window.installCalls), [{name:'dsh-bloom-theme',version:LATEST,spec:UPDATE_SPEC}])
   // applied: the host already activated the new version; a page reload proves nothing and is not offered.
   assert.equal(await bodyText(page), `已更新到 v${LATEST}`)
   assert.equal(await banner(page).locator('[data-act="reload"]').count(), 0)
@@ -217,7 +224,14 @@ test('late optional service arrival refreshes capability and disposal removes st
 test('legacy manager cannot advertise an update using its install-only API', async t => {
   const {page}=await setup(t,'legacy')
   assert.equal(await banner(page).locator('[data-act="install"]').count(),0)
-  assert.match(await banner(page).locator('.bloom-upd-hint').textContent(),/不支持一键更新/)
+  assert.match(await banner(page).locator('.bloom-upd-hint').textContent(),/通过本 fork 的 GitHub 地址安装更新/)
+})
+
+test('a registry copy offers manual installation from the fork', async t => {
+  const { page } = await setup(t, 'registry')
+  assert.equal(await banner(page).locator('[data-act="install"]').count(), 0)
+  assert.match(await banner(page).locator('.bloom-upd-hint').textContent(), /通过本 fork 的 GitHub 地址安装更新/)
+  assert.deepEqual(await page.evaluate(() => window.installCalls), [])
 })
 
 test('desktop without the optional service points to Plugins and never offers an unusable command', async t => {
@@ -233,7 +247,7 @@ test('self-hosted profile without the service keeps the exact-version copy fallb
   const {page}=await setup(t,'none',{desktop:false})
   assert.equal(await banner(page).locator('[data-act="install"]').count(),0)
   await banner(page).locator('[data-act="copy"]').click()
-  assert.match(await page.evaluate(()=>window.copied),new RegExp(`dsh-bloom-theme@${LATEST}`))
+  assert.equal(await page.evaluate(()=>window.copied), 'dsh plugin --profile your-profile add ' + UPDATE_SPEC)
 })
 
 

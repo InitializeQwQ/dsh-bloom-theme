@@ -9,6 +9,7 @@ on:
 
 jobs:
   publish:
+    if: github.repository == 'webkubor/dsh-bloom-theme'
     runs-on: ubuntu-latest
     permissions:
       contents: write   # gh release create

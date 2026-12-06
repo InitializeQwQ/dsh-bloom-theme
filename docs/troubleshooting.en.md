@@ -28,21 +28,13 @@ Separate two cases first:
   change it. Either the new version was not installed into the profile you are using, or the app has not
   been fully restarted (Cmd+Q, then reopen).
 
-Update through the entry you use:
+- **Desktop app.** In **Plugins**, use the fork’s GitHub address below. If Bloom was installed from a registry or another repository, remove that copy in the same profile before installing this fork.
 
-- **Desktop app**: update in the sidebar Plugins manager, or click "Update now" in the update prompt. The
-  desktop profile is managed by the app; the CLI rejects `dsh plugin --profile desktop`, so do not use
-  terminal commands for it.
-- **Web or self-hosted CLI profile**: look up the latest version, then install that exact version:
+- **Web or self-managed CLI profile.** Use the same fork URL. Replace `your-profile` with your profile name.
 
   ```sh
-  npm view dsh-bloom-theme version
-  dsh plugin --profile <your-profile> add dsh-bloom-theme@<version-from-above>
+  dsh plugin --profile your-profile add https://github.com/InitializeQwQ/dsh-bloom-theme
   ```
-
-  An explicit version is more reliable than `@latest`: when a profile's lockfile already resolved an old
-  version, `@latest` may not actually upgrade. `dsh plugin` passes the remaining arguments to pnpm in the
-  profile directory.
 
 ### Check which profile you are looking at
 
@@ -75,7 +67,7 @@ Work through these steps in order:
    Plugins manager; for the Web app or a self-managed CLI profile, run
    `dsh plugin --profile <your-profile> remove dsh-bloom-theme`. The interface returns to the host default, and you can
    reinstall later.
-4. Report it in [Issues](https://github.com/webkubor/dsh-bloom-theme/issues) with the Bloom version, host version,
+4. Report it in [Issues](https://github.com/InitializeQwQ/dsh-bloom-theme/issues) with the Bloom version, host version,
    screenshots of the affected area and the block exported by "Diagnostics".
 
 ## Button text in another plugin is hard to read
@@ -89,7 +81,7 @@ What to do:
 
 1. Update the theme to the latest version (that issue was fixed in 0.9.1).
 2. After updating, quit completely and reopen as described above.
-3. If it persists, report it in [issues](https://github.com/webkubor/dsh-bloom-theme/issues) with the Bloom
+3. If it persists, report it in [issues](https://github.com/InitializeQwQ/dsh-bloom-theme/issues) with the Bloom
    version, host version, which plugin and screen, and light or dark mode.
 
 When reporting, use the "Diagnostics" button in the panel. It produces a collapsible Markdown block you can
@@ -97,10 +89,7 @@ paste directly, which locates problems better than a screenshot.
 
 ## The plugin won't install
 
-- **Check the package name.** The npm package is `dsh-bloom-theme`, with no scope. Early versions used
-  `@kubor/dsh-bloom-theme`; that name **no longer exists** on npm and installing it returns 404. Some
-  third-party directories still show the old name in stale snapshots. If you see an install command with
-  `@kubor/`, replace it with `dsh-bloom-theme`.
+- **Use the fork URL.** Install from <https://github.com/InitializeQwQ/dsh-bloom-theme>. Searching for `dsh-bloom-theme` by name cannot install this fork.
 - **Check you installed into the right profile.** Desktop, Web and self-hosted profiles are independent;
   installing into one does not affect another. See "Check which profile you are looking at" above.
 - **No runtime dependencies.** The plugin has no extra dependencies and needs no special flags such as

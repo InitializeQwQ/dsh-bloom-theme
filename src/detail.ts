@@ -119,7 +119,7 @@ import {
 } from './starlight.js'
 import { tr } from './lang.js'
 import { setTelemetryEnabled, track, type PanelEvent } from './track.js'
-import { PLUGIN_VERSION } from './meta.js'
+import { PLUGIN_VERSION, REPO_URL } from './meta.js'
 
 export const AMBIENCE_LABELS: Record<string, string> = {
   diagonal: '对角漫染', galaxy: '漫天星辰', corner: '角落微光',
@@ -222,7 +222,6 @@ export function buildDetailRowsHTML(): string {
  * 外链一律 target=_blank + rel=noopener noreferrer（宿主设置页可能跑在
  * 受限的 webview 里，noopener 防止新页反向控制本页）。
  */
-const REPO_URL = 'https://github.com/webkubor/dsh-bloom-theme'
 
 function buildAboutHTML(): string {
   const link = (href: string, label: string) =>

@@ -5,7 +5,7 @@
 ## 这是什么
 
 Bloom for DSH —— DeepSeek Harness 的「玻璃 + 莫兰迪」主题插件。12 套明暗双配色
-（OKLCH 调色、全部实测 WCAG AA），配色在「设置 → Bloom」中切换，明暗跟随 DSH 外观设置，零运行时依赖。npm 包名 `dsh-bloom-theme`。
+（OKLCH 调色、全部实测 WCAG AA），配色在「设置 → Bloom」中切换，明暗跟随 DSH 外观设置，零运行时依赖。插件 ID 为 `dsh-bloom-theme`。本仓库由 InitializeQwQ 维护，安装地址为 https://github.com/InitializeQwQ/dsh-bloom-theme。
 
 ## 关键文件
 
@@ -32,8 +32,8 @@ npm run test:browser     # 隔离夹具的浏览器回归
 - **DSH Web 优先**：开发验收和正式发布在真实 DSH Web 中进行，使用独立测试 profile。桌面端仅在明确要求复现桌面问题时启动。
 - **配色改动必过对比度护栏**：调任何颜色后跑 ui-craft，不达标不许合入 —— 这是本项目的核心卖点，破了就是砸招牌。
 - **零运行时依赖**是承诺，新增 dependency 前先想清楚。
-- 版本与 CHANGELOG 由 release-please 的 Release PR 决定，Publish 工作流负责 npm 发布；不要手工 bump 版本或改历史 CHANGELOG。release-sync 只检查已登记的当前版本副本。
-- 安装、升级和恢复正式版使用宿主插件管理界面或官方 `plugin_manager`；先列已有 bundle，再安装本仓绝对路径或精确发布版本。禁止复制或改写 profile 的 `node_modules` / 依赖清单。
+- 版本与 CHANGELOG 由 release-please 的 Release PR 决定，此 fork 通过 GitHub 分发；不要手工 bump 版本或改历史 CHANGELOG。release-sync 只检查已登记的当前版本副本。
+- 安装、升级和恢复正式版使用宿主插件管理界面或官方 `plugin_manager`；先列已有 bundle，再安装本仓绝对路径或本 fork 的 GitHub 地址。禁止复制或改写 profile 的 `node_modules` / 依赖清单。
 - 按安装结果的 `application` / `nextStep` 完成重启并核对实际加载版本；本地 build、刷新页面或相同 Slot ID 都不能证明更新已应用。
 - 外观选择器使用官方 `settings.section` Slot，设置导航图标使用 `settings.section.icon`，星光和更新提示使用 `shell.overlay`。先用 Inspect 确认契约。Slot 由 apply 注册，副作用由上下文 effect 或 React effect 清理。
 - main push、定时巡检与默认手动工作流只准备 Release PR。完成真实 DSH Web 验收、当前 head 的 CI 与评审后，按贡献指南放行已核对的版本。
